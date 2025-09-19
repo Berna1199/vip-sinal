@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sinais Aviator VIP</title>
+<style>
+:root{
+  --bg:#000000;
+  --card:#111214;
+  --text:#f1f1f1;
+  --pink:#ff4fa3;
+  --purple:#9d4dff;
+  --btn:#a8ff00;
+}
+body{
+  margin:0;
+  font-family:Inter, sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+  min-height:100vh;
+  padding:0 20px 20px;
+}
+h1{
+  margin:100px 0 20px;
+  font-weight:700;
+  font-size:1.8rem;
+  color:var(--text);
+}
+.top-banner{
+  position:sticky;
+  top:0;
+  width:100%;
+  background:var(--btn);
+  color:#000;
+  font-weight:700;
+  text-align:center;
+  padding:14px;
+  font-size:1.05rem;
+  z-index:1000;
+}
+.top-banner a{
+  color:#000;
+  text-decoration:none;
+  font-weight:800;
+}
+.top-banner a:hover{
+  text-decoration:underline;
+}
+#createAccountBtn, #ativarBtn{
+  background:var(--btn);
+  color:#000;
+  border:none;
+  padding:14px 28px;
+  border-radius:6px;
+  font-weight:700;
+  cursor:pointer;
+  margin-bottom:20px;
+}
+.signals-container{
+  width:100%;
+  max-width:500px;
+  margin-bottom:30px;
+}
+.signals{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(60px,1fr));
+  gap:12px;
+}
+.signal{
+  background:var(--card);
+  padding:15px;
+  text-align:center;
+  border-radius:8px;
+  font-weight:600;
+  font-size:1.2rem;
+}
+.pink{color:var(--pink);}
+.purple{color:var(--purple);}
+
+/* ALERTA FIXO NO RODAPÉ */
+#alerta{
+  position:fixed;
+  bottom:0;
+  left:0;
+  width:100%;
+  font-weight:700;
+  text-align:center;
+  padding:15px;
+  font-size:1.1rem;
+  display:none;
+  z-index:1000;
+  box-shadow:0 -3px 10px rgba(0,0,0,0.5);
+  animation: piscar 0.7s infinite;
+  border-radius:0;
+}
+@keyframes piscar{
+  0%,50%,100%{opacity:1;}
+  25%,75%{opacity:0.3;}
+}
+</style>
+</head>
+<body>
+
+<div class="top-banner">
+⚠️ Crie uma nova conta. Se já tiver uma, crie novamente para garantir a sincronização e melhor desempenho dos sinais.  
+<a href="https://sshortly.net/3a58144" target="_blank">CRIAR AGORA</a>
+</div>
+
+<h1>Sinais Aviator</h1>
+
+<!-- BOTÃO OBRIGATÓRIO PARA ATIVAR ALERTAS E SOM -->
+<button id="ativarBtn">Clique aqui para ativar sinais</button>
+
+<!-- BOTÃO DE CRIAR CONTA -->
+<button id="createAccountBtn">Criar Conta</button>
+
+<div class="signals-container">
+  <div class="signals" id="signals"></div>
+</div>
+
+<div id="alerta"></div>
+
+<audio id="somAlerta">
+  <source src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg" type="audio/ogg">
+</audio>
+
+<script>
+const linkBotao = "https://sshortly.net/3a58144";
+document.getElementById("createAccountBtn").onclick = () => window.open(linkBotao,'_blank');
+document.querySelector(".top-banner a").href = linkBotao;
+
+// HORA ATUAL
+function horaAtualMaputo(){
+  return new Date().getHours().toString().padStart(2,'0');
+}
+
+// GERA 20 MINUTOS ALEATÓRIOS
+function gerarMinutos20(){
+  let minutos=[];
+  let minDisponiveis=Array.from({length:59},(_,i)=>i);
+  while(minutos.length<20){
+    let candidatos=minDisponiveis.filter(m=>minutos.every(x=>Math.abs(x-m)>=3));
+    if(candidatos.length===0) break;
+    let escolhido=candidatos[Math.floor(Math.random()*candidatos.length)];
+    minutos.push(escolhido);
+  }
+  minutos.sort((a,b)=>a-b);
+  return minutos;
+}
+
+// GERA SINAIS (pelo menos 4 rosas)
+function gerarSinais(){
+  const hora = horaAtualMaputo();
+  let sinais = [];
+  try {
+    sinais = JSON.parse(localStorage.getItem('sinaisHora_' + hora)) || [];
+  } catch(e) { sinais = []; }
+
+  if(!sinais.length){
+    const minutos = gerarMinutos20();
+    let indicesRosa = [];
+    while(indicesRosa.length < 4){
+      let idx = Math.floor(Math.random() * minutos.length);
+      if(!indicesRosa.includes(idx)) indicesRosa.push(idx);
+    }
+    sinais = minutos.map((m,i) => {
+      if(indicesRosa.includes(i)) return {hora:`${hora}:${m.toString().padStart(2,'0')}`, cor:'pink'};
+      return {hora:`${hora}:${m.toString().padStart(2,'0')}`, cor: Math.random()<0.3?'pink':'purple'};
+    });
+    try { localStorage.setItem('sinaisHora_'+hora, JSON.stringify(sinais)); } catch(e){}
+  }
+  return sinais;
+}
+
+// EXIBE SINAIS
+let sinais=gerarSinais();
+function mostrarSinais(){
+  const container=document.getElementById("signals");
+  container.innerHTML="";
+  sinais.forEach(sig=>{
+    const div=document.createElement("div");
+    div.className=`signal ${sig.cor}`;
+    div.textContent=sig.hora;
+    container.appendChild(div);
+  });
+}
+mostrarSinais();
+setInterval(()=>{
+  const novaHora=horaAtualMaputo();
+  if(!localStorage.getItem('sinaisHora_'+novaHora)){
+    sinais=gerarSinais();
+    mostrarSinais();
+  }
+},10000);
+
+// AUDIO
+let som = document.getElementById('somAlerta');
+let audioLiberado = false;
+
+// BOTÃO OBRIGATÓRIO
+document.getElementById('ativarBtn').onclick = function(){
+    audioLiberado = true;
+    this.style.display = 'none'; // some o botão
+    alert('Sinais ativados!'); // feedback opcional
+}
+
+// SOM CONTÍNUO
+function tocarSomContinuo() {
+    if(!audioLiberado) return;
+    const duracao = 60;
+    let tempo = 0;
+    som.play().catch(()=>{});
+    const intervalo = setInterval(() => {
+        tempo++;
+        if(som.ended) som.play().catch(()=>{});
+        if(tempo >= duracao) clearInterval(intervalo);
+    }, 1000);
+}
+
+// ALERTA
+function checarProximidade(){
+  const agora = new Date();
+  const hora = agora.getHours();
+  const minuto = agora.getMinutes();
+  const alertaDiv = document.getElementById('alerta');
+  let alertaAtivo = false;
+
+  sinais.forEach(sig => {
+    const [sigHora, sigMin] = sig.hora.split(':').map(Number);
+    const diff = (sigHora === hora) ? sigMin - minuto : 100; 
+    if(diff === 1){
+      alertaDiv.textContent = `⚠️ Possível ${sig.cor === 'pink' ? 'rosa' : 'roxo'} no minuto ${sigMin} — prepara a sua conta e faça um depósito (🎯 2.05X com proteção)`;
+      alertaDiv.style.display = "block";
+      if(sig.cor === 'pink'){
+        alertaDiv.style.backgroundColor = "#ff4fa3";
+        alertaDiv.style.color = "#000";
+      } else {
+        alertaDiv.style.backgroundColor = "#9d4dff";
+        alertaDiv.style.color = "#fff";
+      }
+      tocarSomContinuo();
+      alertaAtivo = true;
+    }
+  });
+
+  if(!alertaAtivo){
+    alertaDiv.style.display = "none";
+  }
+}
+
+setInterval(checarProximidade, 10000);
+</script>
+
+</body>
+</html>
